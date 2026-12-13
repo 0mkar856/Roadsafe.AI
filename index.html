@@ -6,73 +6,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RoadSafe AI</title>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet"
+ href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 
 <style>
 *{box-sizing:border-box}
+
 html,body{
- margin:0;width:100%;height:100%;
- background:#080b10;color:#f5f7fa;
- font-family:Arial,sans-serif
+ margin:0;
+ width:100%;
+ height:100%;
+ background:#080b10;
+ color:#f5f7fa;
+ font-family:Arial,sans-serif;
 }
+
 header{
- height:60px;padding:0 18px;
- display:flex;align-items:center;
+ height:60px;
+ padding:0 18px;
+ display:flex;
+ align-items:center;
  justify-content:space-between;
- background:#10151e;border-bottom:1px solid #252d3a
+ background:#10151e;
+ border-bottom:1px solid #252d3a;
 }
-.logo{font-size:19px;font-weight:700;letter-spacing:1px}
+
+.logo{
+ font-size:19px;
+ font-weight:700;
+ letter-spacing:1px;
+}
+
 .logo span{color:#32d6a0}
-.status{font-size:12px;color:#32d6a0;text-align:right}
-main{display:flex;height:calc(100% - 60px);min-height:0}
-#map{flex:1;min-width:0;background:#10151e}
+
+.status{
+ font-size:12px;
+ color:#32d6a0;
+ text-align:right;
+}
+
+main{
+ display:flex;
+ height:calc(100% - 60px);
+ min-height:0;
+}
+
+#map{
+ flex:1;
+ min-width:0;
+ background:#10151e;
+}
+
 .panel{
- width:330px;flex-shrink:0;padding:18px;
- overflow-y:auto;background:#10151e;
- border-left:1px solid #252d3a
+ width:340px;
+ flex-shrink:0;
+ padding:18px;
+ overflow-y:auto;
+ background:#10151e;
+ border-left:1px solid #252d3a;
 }
-h2{font-size:17px;margin:0 0 16px}
+
+h2{
+ font-size:17px;
+ margin:0 0 16px;
+}
+
 .section{margin-bottom:17px}
+
 label{
- display:block;font-size:12px;
- color:#aab5c5;margin-bottom:7px
+ display:block;
+ font-size:12px;
+ color:#aab5c5;
+ margin-bottom:7px;
 }
+
 select,button,input{
- width:100%;padding:11px;border-radius:8px;
- border:1px solid #303b4b;background:#171f2b;
- color:white;font-size:14px
+ width:100%;
+ padding:11px;
+ border-radius:8px;
+ border:1px solid #303b4b;
+ background:#171f2b;
+ color:white;
+ font-size:14px;
 }
+
+select:focus,input:focus{
+ outline:1px solid #32d6a0;
+}
+
 button{
- border:0;background:#32d6a0;
- color:#06130f;font-weight:700;cursor:pointer
+ border:0;
+ background:#32d6a0;
+ color:#06130f;
+ font-weight:700;
+ cursor:pointer;
 }
+
 button:hover{background:#26bd8b}
-button:disabled{opacity:.55;cursor:not-allowed}
+
 .secondary{
- background:#202b39;color:#f5f7fa;
- border:1px solid #354254;margin-top:8px
+ background:#202b39;
+ color:#f5f7fa;
+ border:1px solid #354254;
+ margin-top:8px;
 }
-.value{float:right;color:#32d6a0}
+
+.value{
+ float:right;
+ color:#32d6a0;
+}
+
 .score-card{
- background:#171f2b;border:1px solid #303b4b;
- border-radius:12px;padding:18px;text-align:center
+ background:#171f2b;
+ border:1px solid #303b4b;
+ border-radius:12px;
+ padding:18px;
+ text-align:center;
 }
-.score{font-size:48px;font-weight:700;color:#32d6a0}
-.risk{font-size:16px;font-weight:700;margin-top:5px}
+
+.score{
+ font-size:48px;
+ font-weight:700;
+ color:#32d6a0;
+}
+
+.risk{
+ font-size:16px;
+ font-weight:700;
+ margin-top:5px;
+}
+
 #why{
- font-size:13px;line-height:1.6;
- color:#c0cad7;margin-top:12px;overflow-wrap:anywhere
+ font-size:13px;
+ line-height:1.6;
+ color:#c0cad7;
+ margin-top:12px;
+ overflow-wrap:anywhere;
 }
+
+.note{
+ font-size:11px;
+ color:#9aa7b8;
+ line-height:1.5;
+ margin-top:8px;
+}
+
 .footer{
- font-size:11px;color:#7f8b9c;
- line-height:1.5;margin-top:20px
+ font-size:11px;
+ color:#7f8b9c;
+ line-height:1.5;
+ margin-top:20px;
 }
+
 @media(max-width:750px){
- main{flex-direction:column;height:auto;min-height:calc(100% - 60px)}
- #map{height:46vh;min-height:280px;flex:none}
+ main{
+  flex-direction:column;
+  height:auto;
+  min-height:calc(100% - 60px);
+ }
+
+ #map{
+  height:45vh;
+  min-height:280px;
+  flex:none;
+ }
+
  .panel{
-  width:100%;border-left:0;
-  border-top:1px solid #252d3a
+  width:100%;
+  border-left:0;
+  border-top:1px solid #252d3a;
  }
 }
 </style>
@@ -97,6 +199,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
    <button id="locateBtn" type="button">
     ◎ Start Live Location
    </button>
+
    <button class="secondary" id="clearBtn" type="button">
     Clear Map
    </button>
@@ -128,14 +231,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <div class="section">
    <label for="traffic">Traffic Condition</label>
    <select id="traffic">
+    <option value="" selected disabled>
+     Select traffic condition
+    </option>
     <option value="low">Low Traffic</option>
     <option value="medium">Medium Traffic</option>
     <option value="high">Heavy Traffic</option>
    </select>
+   <div class="note">
+    Select the actual traffic condition. Live congestion is not
+    automatically detected by the current road-data service.
+   </div>
   </div>
 
   <div class="section">
-   <label for="lighting">Lighting</label>
+   <label for="lighting">Lighting Condition</label>
    <select id="lighting">
     <option value="day">Daylight</option>
     <option value="street">Street Lights</option>
@@ -161,15 +271,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
    <div class="score" id="score">--</div>
    <div class="risk" id="risk">Awaiting Analysis</div>
    <div id="why">
-    Start live location or tap a point on the map,
-    choose conditions, then analyse.
+    Select your road conditions and analyse the risk.
    </div>
   </div>
 
   <div class="footer">
    RoadSafe AI provides an experimental safety estimate.
    It is not a certified crash prediction or a substitute
-   for road signs, posted speed limits, or safe driving decisions.
+   for posted speed limits and safe driving decisions.
   </div>
 
  </section>
@@ -178,12 +287,18 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 
 <script>
-'use strict';
+"use strict";
 
-// ORIGINAL MAPTILER API KEY - PRESERVED
+// ======================================
+// ORIGINAL MAPTILER API KEY - UNCHANGED
+// ======================================
+
 const MAPTILER_KEY = "jHSVcf4x1GKZrhKcRkDY";
 
+// ======================================
 // MAP LAYERS
+// ======================================
+
 const carto = L.tileLayer(
  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
  {
@@ -209,72 +324,70 @@ const satellite = L.tileLayer(
  }
 );
 
-// MAP INITIALIZATION
-const map = L.map("map", {
- layers:[carto]
-}).setView([17.3297,76.8343],13);
+const map = L.map("map").setView([17.3297,76.8343],13);
 
-const layerChoices = {
+const baseLayers = {
  "Dark Map":carto,
  "Street Map":osm,
  "Satellite":satellite
 };
 
-// MAPTILER LAYERS
+let defaultLayer = carto;
+
 if(MAPTILER_KEY){
 
- const maptilerLayers = {
+ const maptilerDark = L.tileLayer(
+  `https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`,
+  {
+   attribution:"© MapTiler © OpenStreetMap",
+   maxZoom:20
+  }
+ );
 
-  "MapTiler Streets":L.tileLayer(
-   `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`,
-   {
-    attribution:"© MapTiler © OpenStreetMap",
-    maxZoom:20
-   }
-  ),
+ const maptilerStreets = L.tileLayer(
+  `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`,
+  {
+   attribution:"© MapTiler © OpenStreetMap",
+   maxZoom:20
+  }
+ );
 
-  "MapTiler Hybrid":L.tileLayer(
-   `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`,
-   {
-    attribution:"© MapTiler",
-    maxZoom:20
-   }
-  ),
+ const maptilerHybrid = L.tileLayer(
+  `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`,
+  {
+   attribution:"© MapTiler",
+   maxZoom:20
+  }
+ );
 
-  "MapTiler Dark":L.tileLayer(
-   `https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`,
-   {
-    attribution:"© MapTiler © OpenStreetMap",
-    maxZoom:20
-   }
-  )
+ baseLayers["MapTiler Dark"] = maptilerDark;
+ baseLayers["MapTiler Streets"] = maptilerStreets;
+ baseLayers["MapTiler Hybrid"] = maptilerHybrid;
 
- };
-
- Object.assign(layerChoices,maptilerLayers);
-
- L.control.layers(
-  layerChoices,null,{position:"topright"}
- ).addTo(map);
-
- map.removeLayer(carto);
- maptilerLayers["MapTiler Dark"].addTo(map);
-
-}else{
-
- L.control.layers(
-  layerChoices,null,{position:"topright"}
- ).addTo(map);
-
+ defaultLayer = maptilerDark;
 }
 
-// APPLICATION VARIABLES
+defaultLayer.addTo(map);
+
+L.control.layers(
+ baseLayers,
+ null,
+ {position:"topright"}
+).addTo(map);
+
+// ======================================
+// APP VARIABLES
+// ======================================
+
 let currentMarker = null;
 let locationCircle = null;
 let roadLayer = null;
+
 let currentLocation = null;
+
 let liveWatchId = null;
 let roadRequestController = null;
+let roadRequestNumber = 0;
 
 let lastRoadLoadAt = 0;
 let lastRoadPosition = null;
@@ -286,8 +399,11 @@ function setStatus(message){
  statusEl.textContent = "● " + message;
 }
 
-// UPDATE LOCATION MARKER
-function setLocation(lat,lng,accuracy=30,zoom=16){
+// ======================================
+// LOCATION MARKER
+// ======================================
+
+function setLocation(lat,lng,accuracy=30,follow=false){
 
  currentLocation = {lat,lng};
 
@@ -295,7 +411,7 @@ function setLocation(lat,lng,accuracy=30,zoom=16){
 
   currentMarker = L.marker([lat,lng])
    .addTo(map)
-   .bindPopup("Your selected location");
+   .bindPopup("Selected Location");
 
  }else{
 
@@ -320,20 +436,21 @@ function setLocation(lat,lng,accuracy=30,zoom=16){
 
  }
 
- map.setView(
-  [lat,lng],
-  Math.max(map.getZoom(),zoom),
-  {animate:true}
- );
-
+ if(follow){
+  map.panTo([lat,lng],{animate:true});
+ }else{
+  map.setView([lat,lng],16);
+ }
 }
 
+// ======================================
 // DISTANCE CALCULATION
+// ======================================
+
 function distanceBetween(lat1,lon1,lat2,lon2){
 
  const R = 6371000;
-
- const rad = value => value * Math.PI / 180;
+ const rad = value => value*Math.PI/180;
 
  const dLat = rad(lat2-lat1);
  const dLon = rad(lon2-lon1);
@@ -344,41 +461,41 @@ function distanceBetween(lat1,lon1,lat2,lon2){
   Math.cos(rad(lat2)) *
   Math.sin(dLon/2)**2;
 
- return R * 2 * Math.atan2(
+ return R*2*Math.atan2(
   Math.sqrt(a),
   Math.sqrt(1-a)
  );
-
 }
 
-// LIVE LOCATION TRACKING
+// ======================================
+// LIVE GPS TRACKING
+// ======================================
+
 function locateUser(){
 
  if(!navigator.geolocation){
-  setStatus("Browser does not support GPS");
+  setStatus("GPS not supported by browser");
   return;
  }
 
  if(!window.isSecureContext){
-  setStatus("Location requires HTTPS");
+  setStatus("GPS requires HTTPS");
   return;
  }
 
- // STOP LIVE TRACKING
+ // Stop tracking when button is pressed again.
  if(liveWatchId !== null){
 
   navigator.geolocation.clearWatch(liveWatchId);
-
   liveWatchId = null;
 
   locateBtn.textContent = "◎ Start Live Location";
-
   setStatus("Live tracking stopped");
 
   return;
  }
 
- setStatus("Requesting location permission...");
+ setStatus("Searching for GPS...");
 
  locateBtn.textContent = "Stop Live Tracking";
 
@@ -390,17 +507,17 @@ function locateUser(){
    const lng = position.coords.longitude;
 
    const accuracy = Number.isFinite(position.coords.accuracy)
-    ? position.coords.accuracy : 50;
+    ? position.coords.accuracy
+    : 50;
 
-   // UPDATE CURRENT GPS LOCATION
-   setLocation(lat,lng,accuracy,16);
+   setLocation(lat,lng,accuracy,true);
 
    setStatus(
     "Live GPS • Accuracy ±" +
-    Math.round(accuracy) + " m"
+    Math.round(accuracy) + "m"
    );
 
-   // UPDATE ROADS WHEN MOVED OR AFTER 30 SECONDS
+   // Refresh nearby roads after movement or 30 seconds.
    const now = Date.now();
 
    const movedEnough = !lastRoadPosition ||
@@ -411,19 +528,18 @@ function locateUser(){
      lng
     ) > 250;
 
-   const refreshDue = now-lastRoadLoadAt > 30000;
+   const timeToRefresh = now-lastRoadLoadAt > 30000;
 
    if(
     lastRoadLoadAt === 0 ||
     movedEnough ||
-    refreshDue
+    timeToRefresh
    ){
 
     lastRoadLoadAt = now;
     lastRoadPosition = {lat,lng};
 
     loadRoads(lat,lng);
-
    }
 
   },
@@ -431,16 +547,15 @@ function locateUser(){
   error => {
 
    const messages = {
-    1:"Permission denied - allow browser location",
-    2:"Position unavailable - check GPS settings",
-    3:"GPS timed out - waiting for update"
+    1:"Permission denied - allow location",
+    2:"GPS unavailable - check device settings",
+    3:"GPS timeout - waiting for update"
    };
 
    setStatus(
-    messages[error.code] || "Unable to get location"
+    messages[error.code] || "Unable to get GPS"
    );
 
-   // STOP IF PERMISSION DENIED
    if(error.code === 1){
 
     if(liveWatchId !== null){
@@ -450,7 +565,6 @@ function locateUser(){
     liveWatchId = null;
 
     locateBtn.textContent = "◎ Start Live Location";
-
    }
 
   },
@@ -462,18 +576,19 @@ function locateUser(){
   }
 
  );
-
 }
 
 locateBtn.addEventListener("click",locateUser);
 
-// OVERPASS ROAD DATA SERVERS
+// ======================================
+// OPENSTREETMAP ROAD DATA
+// ======================================
+
 const OVERPASS_SERVERS = [
  "https://overpass-api.de/api/interpreter",
  "https://overpass.kumi.systems/api/interpreter"
 ];
 
-// LOAD NEARBY ROADS
 async function loadRoads(lat,lng){
 
  if(roadRequestController){
@@ -481,18 +596,15 @@ async function loadRoads(lat,lng){
  }
 
  const controller = new AbortController();
+ const requestNumber = ++roadRequestNumber;
 
  roadRequestController = controller;
 
- setStatus(
-  liveWatchId !== null
-   ? "Live GPS • loading nearby roads..."
-   : "Loading nearby roads..."
- );
+ setStatus("Loading nearby roads...");
 
  const query =
-  `[out:json][timeout:20];` +
-  `(way["highway"](around:500,${lat},${lng}););` +
+  `[out:json][timeout:20];`+
+  `(way["highway"](around:500,${lat},${lng}););`+
   `out tags geom;`;
 
  let data = null;
@@ -512,11 +624,10 @@ async function loadRoads(lat,lng){
    });
 
    if(!response.ok){
-    throw new Error("Road service HTTP "+response.status);
+    throw new Error("Road data HTTP "+response.status);
    }
 
    data = await response.json();
-
    break;
 
   }catch(error){
@@ -526,39 +637,31 @@ async function loadRoads(lat,lng){
    }
 
    lastError = error;
-
   }
-
  }
 
- if(controller.signal.aborted){
+ if(controller.signal.aborted ||
+    requestNumber !== roadRequestNumber){
   return;
  }
 
  if(!data){
 
-  console.warn("Road data unavailable:",lastError);
+  console.warn("Road data error:",lastError);
 
-  setStatus(
-   liveWatchId !== null
-    ? "Live GPS • road data unavailable"
-    : "Road data unavailable"
-  );
-
+  setStatus("Unable to load road data");
   return;
  }
 
  drawRoads(data.elements || []);
 
- setStatus(
-  liveWatchId !== null
-   ? "Live GPS • nearby roads loaded"
-   : "Nearby roads loaded"
- );
-
+ setStatus("Nearby roads loaded");
 }
 
+// ======================================
 // ROAD COLORS
+// ======================================
+
 function getRoadColor(type){
 
  const colors = {
@@ -572,10 +675,12 @@ function getRoadColor(type){
  };
 
  return colors[type] || "#8292a6";
-
 }
 
-// DRAW ROADS ON MAP
+// ======================================
+// DRAW ROADS
+// ======================================
+
 function drawRoads(elements){
 
  if(roadLayer){
@@ -591,61 +696,57 @@ function drawRoads(elements){
   }
 
   const roadType =
-   way.tags && way.tags.highway
-    ? way.tags.highway : "Unknown";
+   way.tags?.highway || "Unknown";
 
-  const points = way.geometry.map(point => [
+  const roadName =
+   way.tags?.name || "Unnamed road";
+
+  const points = way.geometry.map(point=>[
    point.lat,
    point.lon
   ]);
 
-  const roadName =
-   way.tags && way.tags.name
-    ? way.tags.name : "Unnamed road";
+  const line = L.polyline(points,{
+   color:getRoadColor(roadType),
+   weight:3,
+   opacity:0.85
+  });
 
-  features.push(
-
-   L.polyline(points,{
-    color:getRoadColor(roadType),
-    weight:3,
-    opacity:0.85
-   }).bindPopup(
-    "Road: "+roadType+
-    "<br>Name: "+roadName
-   )
-
+  line.bindPopup(
+   "Road: "+roadType+
+   "<br>Name: "+roadName
   );
 
+  features.push(line);
  }
 
  roadLayer = L.featureGroup(features).addTo(map);
-
 }
 
+// ======================================
 // MANUAL MAP LOCATION
-map.on("click",event => {
+// ======================================
+
+map.on("click",event=>{
 
  setLocation(
   event.latlng.lat,
   event.latlng.lng,
   30,
-  16
+  false
  );
 
- setStatus("Manual map location selected");
+ setStatus("Manual location selected");
 
+ loadRoads(
+  event.latlng.lat,
+  event.latlng.lng
+ );
 });
 
-// RISK ANALYSIS
-const roadFactors = {
- motorway:0.75,
- trunk:0.65,
- primary:0.55,
- secondary:0.45,
- tertiary:0.35,
- residential:0.25,
- living_street:0.15
-};
+// ======================================
+// IMPROVED RISK CALCULATION
+// ======================================
 
 function calculateRisk(){
 
@@ -658,21 +759,65 @@ function calculateRisk(){
   document.getElementById("speed").value
  );
 
- let risk = 15;
+ // REQUIRE TRAFFIC SELECTION
+ if(!traffic){
+
+  document.getElementById("risk").textContent =
+   "Select Traffic Condition";
+
+  document.getElementById("risk").style.color =
+   "#ffc857";
+
+  document.getElementById("why").textContent =
+   "Please select Low, Medium or Heavy Traffic before analysing.";
+
+  return;
+ }
+
+ let risk = 12;
 
  const reasons = [];
 
- risk += (roadFactors[road] || 0.3) * 20;
+// ROAD RISK CONTRIBUTION
+ const roadFactors = {
+  motorway:16,
+  trunk:14,
+  primary:12,
+  secondary:10,
+  tertiary:8,
+  residential:6,
+  living_street:4
+ };
+
+ risk += roadFactors[road] || 6;
 
  reasons.push(
-  "Road type: "+road.replaceAll("_"," ")
+  "Road: "+road.replaceAll("_"," ")
  );
 
+// TRAFFIC RISK CONTRIBUTION
+ const trafficFactors = {
+  low:0,
+  medium:20,
+  high:45
+ };
+
+ risk += trafficFactors[traffic];
+
+ if(traffic === "high"){
+  reasons.push("Heavy traffic: +45 points");
+ }else if(traffic === "medium"){
+  reasons.push("Medium traffic: +20 points");
+ }else{
+  reasons.push("Low traffic selected");
+ }
+
+// WEATHER RISK CONTRIBUTION
  const weatherFactors = {
   clear:0,
-  rain:15,
-  fog:20,
-  storm:25
+  rain:12,
+  fog:18,
+  storm:22
  };
 
  risk += weatherFactors[weather];
@@ -681,18 +826,7 @@ function calculateRisk(){
   reasons.push("Weather: "+weather);
  }
 
- const trafficFactors = {
-  low:0,
-  medium:10,
-  high:20
- };
-
- risk += trafficFactors[traffic];
-
- if(traffic !== "low"){
-  reasons.push("Traffic: "+traffic);
- }
-
+// LIGHTING RISK CONTRIBUTION
  const lightingFactors = {
   day:0,
   street:5,
@@ -705,6 +839,7 @@ function calculateRisk(){
   reasons.push("Lighting: "+lighting);
  }
 
+// SPEED RISK CONTRIBUTION
  const speedLimits = {
   motorway:100,
   trunk:80,
@@ -719,70 +854,93 @@ function calculateRisk(){
 
  if(speed > referenceLimit){
 
-  risk += Math.min(
-   25,
-   (speed-referenceLimit)*0.6
+  const extra = Math.min(
+   20,
+   (speed-referenceLimit)*0.5
   );
+
+  risk += extra;
 
   reasons.push(
-   "Speed is above the selected road reference value"
+   "Speed above reference value"
   );
-
  }
 
+// FINAL SCORE
  risk = Math.max(
   0,
   Math.min(100,Math.round(risk))
  );
 
- let level,color;
+// RISK LEVEL
+ let level;
+ let color;
 
  if(risk < 30){
+
   level = "LOW RISK";
   color = "#32d6a0";
+
  }else if(risk < 60){
+
   level = "MODERATE RISK";
   color = "#ffc857";
+
  }else if(risk < 80){
+
   level = "HIGH RISK";
   color = "#ff914d";
+
  }else{
+
   level = "VERY HIGH RISK";
   color = "#ff5c5c";
+
  }
 
+// DISPLAY RESULT
  document.getElementById("score").textContent = risk;
- document.getElementById("score").style.color = color;
 
- document.getElementById("risk").textContent = level;
- document.getElementById("risk").style.color = color;
+ document.getElementById("score").style.color =
+  color;
+
+ document.getElementById("risk").textContent =
+  level;
+
+ document.getElementById("risk").style.color =
+  color;
 
  document.getElementById("why").textContent =
-  reasons.join(" • ") +
-  ". This is a simplified demonstration estimate, not a measured probability of an accident.";
+  reasons.join(" • ");
 
 }
 
+// ANALYSE BUTTON
 document.getElementById("analyseBtn")
  .addEventListener("click",calculateRisk);
 
+// ======================================
 // SPEED SLIDER
+// ======================================
+
 document.getElementById("speed")
- .addEventListener("input",event => {
+ .addEventListener("input",event=>{
 
   document.getElementById("speedValue").textContent =
    event.target.value+" km/h";
 
  });
 
+// ======================================
 // CLEAR MAP
+// ======================================
+
 document.getElementById("clearBtn")
- .addEventListener("click",() => {
+ .addEventListener("click",()=>{
 
   if(liveWatchId !== null){
 
    navigator.geolocation.clearWatch(liveWatchId);
-
    liveWatchId = null;
 
   }
@@ -792,10 +950,10 @@ document.getElementById("clearBtn")
    roadRequestController = null;
   }
 
+  roadRequestNumber++;
+
   if(currentMarker) map.removeLayer(currentMarker);
-
   if(locationCircle) map.removeLayer(locationCircle);
-
   if(roadLayer) map.removeLayer(roadLayer);
 
   currentMarker = null;
@@ -817,13 +975,19 @@ document.getElementById("clearBtn")
   document.getElementById("risk").style.color = "";
 
   document.getElementById("why").textContent =
-   "Start live location or tap a point on the map, choose conditions, then analyse.";
+   "Select your road conditions and analyse the risk.";
+
+  document.getElementById("traffic").value = "";
 
   setStatus("Map cleared");
 
  });
 
-setStatus("Ready • start live location");
+// ======================================
+// APP READY
+// ======================================
+
+setStatus("Ready • Start Live Location");
 
 </script>
 </body>
