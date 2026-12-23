@@ -231,18 +231,15 @@ button:active{transform:translateY(1px)}
  will-change:transform,left;
 }
 
-/* Hover — gentle grow + halo */
 .slider:hover .slider-thumb{
  transform:scale(1.15);
  box-shadow:0 0 0 1px #fff, 0 0 0 6px rgba(255,255,255,.08);
 }
 
-/* Focus (keyboard) */
 .slider:focus-visible .slider-thumb{
  box-shadow:0 0 0 1px #fff, 0 0 0 5px rgba(255,255,255,.22);
 }
 
-/* Dragging — bigger grow, brighter ring, 1:1 tracking */
 .slider.dragging .slider-thumb{
  transform:scale(1.4);
  box-shadow:
@@ -371,6 +368,7 @@ button:active{transform:translateY(1px)}
 .leaflet-popup-content{
  margin:11px 15px;
  font-size:13px;
+ line-height:1.6;
 }
 
 .leaflet-popup-tip{
@@ -390,6 +388,47 @@ button:active{transform:translateY(1px)}
 }
 
 .leaflet-control-attribution a{color:#999 !important}
+
+/* =====================================
+   ROAD RISK LEGEND
+   ===================================== */
+
+.legend{
+ background:rgba(17,17,17,.94);
+ border:1px solid #2a2a2a;
+ border-radius:6px;
+ padding:10px 13px;
+ color:#c9c9c9;
+ font-size:11px;
+ line-height:1.5;
+ box-shadow:0 10px 24px rgba(0,0,0,.7);
+ min-width:130px;
+}
+
+.legend-title{
+ font-size:10px;
+ text-transform:uppercase;
+ letter-spacing:.10em;
+ color:#8a8a8a;
+ margin-bottom:8px;
+ font-weight:700;
+}
+
+.legend-item{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ margin-bottom:5px;
+}
+
+.legend-item:last-child{margin-bottom:0}
+
+.legend-swatch{
+ width:16px;
+ height:3px;
+ border-radius:2px;
+ flex-shrink:0;
+}
 
 /* =====================================
    RESPONSIVE
@@ -497,12 +536,10 @@ button:active{transform:translateY(1px)}
     <span class="value" id="speedValue">40 km/h</span>
    </label>
 
-   <!-- Hidden native input kept as the backing store -->
    <input type="range" id="speed" class="speed-native"
           min="0" max="120" value="40"
           aria-hidden="true" tabindex="-1">
 
-   <!-- Custom animated slider -->
    <div class="slider" id="speedSlider"
         role="slider"
         aria-label="Vehicle Speed"
@@ -516,8 +553,8 @@ button:active{transform:translateY(1px)}
 
    <div class="note">
     Live speed is measured automatically from GPS when
-    tracking is active. Use the slider only as a manual
-    fallback or override.
+    tracking is active. Road colors update live with
+    every change in conditions.
    </div>
   </div>
 
@@ -554,6 +591,43 @@ button:active{transform:translateY(1px)}
 // ======================================
 
 const MAPTILER_KEY = "jHSVcf4x1GKZrhKcRkDY";
+
+// ======================================
+// ROAD RISK COLORS
+// ======================================
+
+const ROAD_COLORS = {
+ veryLow:  "#3b9eff", // blue   - very low risk
+ low:      "#22c55e", // green  - low / no risk
+ moderate: "#eab308", // yellow - normal / moderate risk
+ high:     "#ef4444"  // red    - high risk
+};
+
+const ROAD_FACTORS = {
+ motorway:16, trunk:14, primary:12, secondary:10,
+ tertiary:8, residential:6, living_street:4
+};
+const TRAFFIC_FACTORS = {low:0, medium:20, high:45};
+const WEATHER_FACTORS = {clear:0, rain:12, fog:18, storm:22};
+const LIGHTING_FACTORS = {day:0, street:5, dark:15};
+const SPEED_LIMITS = {
+ motorway:100, trunk:80, primary:60, secondary:50,
+ tertiary:50, residential:30, living_street:20
+};
+
+function riskToColor(risk){
+ if(risk < 20) return ROAD_COLORS.veryLow;
+ if(risk < 40) return ROAD_COLORS.low;
+ if(risk < 60) return ROAD_COLORS.moderate;
+ return ROAD_COLORS.high;
+}
+
+function riskLabel(risk){
+ if(risk < 20) return "Very Low";
+ if(risk < 40) return "Low";
+ if(risk < 60) return "Moderate";
+ return "High";
+}
 
 // ======================================
 // MAP LAYERS
@@ -636,12 +710,32 @@ L.control.layers(
 ).addTo(map);
 
 // ======================================
+// ROAD RISK LEGEND
+// ======================================
+
+const roadLegend = L.control({position:"bottomleft"});
+
+roadLegend.onAdd = function(){
+ const div = L.DomUtil.create("div","legend");
+ div.innerHTML =
+  '<div class="legend-title">Road Risk</div>' +
+  '<div class="legend-item"><span class="legend-swatch" style="background:' + ROAD_COLORS.veryLow + '"></span>Very Low</div>' +
+  '<div class="legend-item"><span class="legend-swatch" style="background:' + ROAD_COLORS.low + '"></span>Low</div>' +
+  '<div class="legend-item"><span class="legend-swatch" style="background:' + ROAD_COLORS.moderate + '"></span>Moderate</div>' +
+  '<div class="legend-item"><span class="legend-swatch" style="background:' + ROAD_COLORS.high + '"></span>High</div>';
+ return div;
+};
+
+roadLegend.addTo(map);
+
+// ======================================
 // APP VARIABLES
 // ======================================
 
 let currentMarker = null;
 let locationCircle = null;
 let roadLayer = null;
+let lastRoadElements = [];
 
 let currentLocation = null;
 
@@ -653,9 +747,9 @@ let lastRoadLoadAt = 0;
 let lastRoadPosition = null;
 
 // ---- LIVE SPEED TRACKING ----
-let lastSpeedSample = null;   // {lat, lng, time}
-let liveSpeedKmh = null;      // null = not available yet
-let speedOverride = false;    // true when user moves slider manually
+let lastSpeedSample = null;
+let liveSpeedKmh = null;
+let speedOverride = false;
 
 const statusEl = document.getElementById("status");
 const locateBtn = document.getElementById("locateBtn");
@@ -665,7 +759,6 @@ function setStatus(message){
  statusEl.textContent = "● " + message;
 }
 
-// Brief scale pop for the value label.
 function popValue(el){
  el.style.transform = "scale(1.16)";
  clearTimeout(el._popTimer);
@@ -713,6 +806,10 @@ function setSpeedValue(value, options){
  if(changed && options.pop){
   popValue(speedValueEl);
  }
+
+ if(!options.silent){
+  scheduleRoadRender();
+ }
 }
 
 function setSpeedFromUser(value){
@@ -731,39 +828,29 @@ function valueFromPointer(clientX){
  return SPEED_MIN + pct * (SPEED_MAX - SPEED_MIN);
 }
 
-// ---- Pointer dragging ----
-
 let activePointerId = null;
 
 speedSliderEl.addEventListener("pointerdown", e => {
- // Only respond to primary button / touch
  if(e.pointerType === "mouse" && e.button !== 0) return;
-
  e.preventDefault();
  activePointerId = e.pointerId;
-
  try { speedSliderEl.setPointerCapture(e.pointerId); } catch(_) {}
-
  speedSliderEl.classList.add("dragging");
  speedSliderEl.focus({preventScroll:true});
-
  setSpeedFromUser(valueFromPointer(e.clientX));
 });
 
 speedSliderEl.addEventListener("pointermove", e => {
  if(activePointerId === null) return;
  if(e.pointerId !== activePointerId) return;
-
  setSpeedFromUser(valueFromPointer(e.clientX));
 });
 
 function endDrag(e){
  if(activePointerId === null) return;
  if(e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-
  activePointerId = null;
  speedSliderEl.classList.remove("dragging");
-
  if(e && e.pointerId !== undefined){
   try { speedSliderEl.releasePointerCapture(e.pointerId); } catch(_) {}
  }
@@ -775,8 +862,6 @@ speedSliderEl.addEventListener("lostpointercapture", () => {
  activePointerId = null;
  speedSliderEl.classList.remove("dragging");
 });
-
-// ---- Keyboard ----
 
 speedSliderEl.addEventListener("keydown", e => {
  const step = e.shiftKey ? 10 : 1;
@@ -797,6 +882,85 @@ speedSliderEl.addEventListener("keydown", e => {
  if(handled) e.preventDefault();
 });
 
+// =====================================
+// CONDITIONS + PER-ROAD RISK
+// =====================================
+
+function getConditions(){
+ return {
+  weather: document.getElementById("weather").value,
+  traffic: document.getElementById("traffic").value,
+  lighting: document.getElementById("lighting").value,
+  speed: speedValue
+ };
+}
+
+function computeRoadRisk(roadType){
+ const c = getConditions();
+ let risk = 12;
+ risk += ROAD_FACTORS[roadType] || 6;
+ risk += TRAFFIC_FACTORS[c.traffic] || 0;
+ risk += WEATHER_FACTORS[c.weather] || 0;
+ risk += LIGHTING_FACTORS[c.lighting] || 0;
+ const limit = SPEED_LIMITS[roadType] || 40;
+ if(c.speed > limit){
+  risk += Math.min(20, (c.speed - limit) * 0.5);
+ }
+ return Math.min(100, Math.round(risk));
+}
+
+// =====================================
+// ROAD RENDER
+// =====================================
+
+function renderRoadLayer(){
+ if(roadLayer){
+  map.removeLayer(roadLayer);
+  roadLayer = null;
+ }
+ if(!lastRoadElements.length) return;
+
+ const features = [];
+ for(const way of lastRoadElements){
+  if(!way.geometry || way.geometry.length < 2) continue;
+
+  const roadType = way.tags?.highway || "Unknown";
+  const roadName = way.tags?.name || "Unnamed road";
+  const risk = computeRoadRisk(roadType);
+  const color = riskToColor(risk);
+
+  const points = way.geometry.map(p => [p.lat, p.lon]);
+
+  const line = L.polyline(points, {
+   color,
+   weight:3,
+   opacity:0.9
+  });
+
+  line.bindPopup(
+   "Road: " + roadType +
+   "<br>Name: " + roadName +
+   "<br>Risk: " + riskLabel(risk) + " (" + risk + "/100)"
+  );
+
+  features.push(line);
+ }
+
+ roadLayer = L.featureGroup(features).addTo(map);
+}
+
+let roadRenderTimer = null;
+
+function scheduleRoadRender(){
+ clearTimeout(roadRenderTimer);
+ roadRenderTimer = setTimeout(renderRoadLayer, 100);
+}
+
+// Live re-render when conditions change.
+document.getElementById("weather").addEventListener("change", scheduleRoadRender);
+document.getElementById("lighting").addEventListener("change", scheduleRoadRender);
+document.getElementById("traffic").addEventListener("change", scheduleRoadRender);
+
 // ======================================
 // LOCATION MARKER
 // ======================================
@@ -806,19 +970,14 @@ function setLocation(lat,lng,accuracy=30,follow=false){
  currentLocation = {lat,lng};
 
  if(!currentMarker){
-
   currentMarker = L.marker([lat,lng])
    .addTo(map)
    .bindPopup("Selected Location");
-
  }else{
-
   currentMarker.setLatLng([lat,lng]);
-
  }
 
  if(!locationCircle){
-
   locationCircle = L.circle([lat,lng],{
    radius:Math.max(accuracy,20),
    color:"#ffffff",
@@ -826,12 +985,9 @@ function setLocation(lat,lng,accuracy=30,follow=false){
    fillOpacity:0.08,
    weight:1
   }).addTo(map);
-
  }else{
-
   locationCircle.setLatLng([lat,lng]);
   locationCircle.setRadius(Math.max(accuracy,20));
-
  }
 
  if(follow){
@@ -883,7 +1039,6 @@ function updateLiveSpeed(lat,lng,accuracy,position){
  let computedSpeed = null;
 
  if(lastSpeedSample){
-
   const dtSec = (now - lastSpeedSample.time) / 1000;
   const dist = distanceBetween(
    lastSpeedSample.lat,
@@ -919,7 +1074,6 @@ function updateLiveSpeed(lat,lng,accuracy,position){
 
  if(liveSpeedKmh !== null && !speedOverride){
   const clamped = Math.max(0, Math.min(120, Math.round(liveSpeedKmh)));
-  // GPS updates animate smoothly because the slider isn't in .dragging
   setSpeedValue(clamped, {live:true, pop:false});
  }
 }
@@ -941,18 +1095,14 @@ function locateUser(){
  }
 
  if(liveWatchId !== null){
-
   navigator.geolocation.clearWatch(liveWatchId);
   liveWatchId = null;
-
   locateBtn.textContent = "Start Live Location";
   setStatus("Live tracking stopped");
-
   return;
  }
 
  setStatus("Searching for GPS...");
-
  locateBtn.textContent = "Stop Live Tracking";
 
  lastSpeedSample = null;
@@ -960,18 +1110,14 @@ function locateUser(){
  speedOverride = false;
 
  liveWatchId = navigator.geolocation.watchPosition(
-
   position => {
-
    const lat = position.coords.latitude;
    const lng = position.coords.longitude;
-
    const accuracy = Number.isFinite(position.coords.accuracy)
     ? position.coords.accuracy
     : 50;
 
    setLocation(lat,lng,accuracy,true);
-
    updateLiveSpeed(lat,lng,accuracy,position);
 
    const speedText = liveSpeedKmh !== null
@@ -985,7 +1131,6 @@ function locateUser(){
    );
 
    const now = Date.now();
-
    const movedEnough = !lastRoadPosition ||
     distanceBetween(
      lastRoadPosition.lat,
@@ -993,54 +1138,36 @@ function locateUser(){
      lat,
      lng
     ) > 250;
-
    const timeToRefresh = now-lastRoadLoadAt > 30000;
 
-   if(
-    lastRoadLoadAt === 0 ||
-    movedEnough ||
-    timeToRefresh
-   ){
-
+   if(lastRoadLoadAt === 0 || movedEnough || timeToRefresh){
     lastRoadLoadAt = now;
     lastRoadPosition = {lat,lng};
-
     loadRoads(lat,lng);
    }
-
   },
-
   error => {
-
    const messages = {
     1:"Permission denied - allow location",
     2:"GPS unavailable - check device settings",
     3:"GPS timeout - waiting for update"
    };
 
-   setStatus(
-    messages[error.code] || "Unable to get GPS"
-   );
+   setStatus(messages[error.code] || "Unable to get GPS");
 
    if(error.code === 1){
-
     if(liveWatchId !== null){
      navigator.geolocation.clearWatch(liveWatchId);
     }
-
     liveWatchId = null;
-
     locateBtn.textContent = "Start Live Location";
    }
-
   },
-
   {
    enableHighAccuracy:true,
    maximumAge:1000,
    timeout:20000
   }
-
  );
 }
 
@@ -1063,7 +1190,6 @@ async function loadRoads(lat,lng){
 
  const controller = new AbortController();
  const requestNumber = ++roadRequestNumber;
-
  roadRequestController = controller;
 
  setStatus("Loading nearby roads...");
@@ -1077,9 +1203,7 @@ async function loadRoads(lat,lng){
  let lastError = null;
 
  for(const server of OVERPASS_SERVERS){
-
   try{
-
    const response = await fetch(server,{
     method:"POST",
     headers:{
@@ -1097,96 +1221,34 @@ async function loadRoads(lat,lng){
    break;
 
   }catch(error){
-
    if(error.name === "AbortError"){
     return;
    }
-
    lastError = error;
   }
  }
 
- if(controller.signal.aborted ||
-    requestNumber !== roadRequestNumber){
+ if(controller.signal.aborted || requestNumber !== roadRequestNumber){
   return;
  }
 
  if(!data){
-
   console.warn("Road data error:",lastError);
-
   setStatus("Unable to load road data");
   return;
  }
 
  drawRoads(data.elements || []);
-
  setStatus("Nearby roads loaded");
 }
 
 // ======================================
-// ROAD COLORS (monochrome hierarchy)
-// ======================================
-
-function getRoadColor(type){
-
- const colors = {
-  motorway:"#f0f0f0",
-  trunk:"#dcdcdc",
-  primary:"#c4c4c4",
-  secondary:"#acacac",
-  tertiary:"#959595",
-  residential:"#7d7d7d",
-  living_street:"#666666"
- };
-
- return colors[type] || "#888888";
-}
-
-// ======================================
-// DRAW ROADS
+// DRAW ROADS (stores elements, then renders)
 // ======================================
 
 function drawRoads(elements){
-
- if(roadLayer){
-  map.removeLayer(roadLayer);
- }
-
- const features = [];
-
- for(const way of elements){
-
-  if(!way.geometry || way.geometry.length < 2){
-   continue;
-  }
-
-  const roadType =
-   way.tags?.highway || "Unknown";
-
-  const roadName =
-   way.tags?.name || "Unnamed road";
-
-  const points = way.geometry.map(point=>[
-   point.lat,
-   point.lon
-  ]);
-
-  const line = L.polyline(points,{
-   color:getRoadColor(roadType),
-   weight:3,
-   opacity:0.85
-  });
-
-  line.bindPopup(
-   "Road: "+roadType+
-   "<br>Name: "+roadName
-  );
-
-  features.push(line);
- }
-
- roadLayer = L.featureGroup(features).addTo(map);
+ lastRoadElements = elements || [];
+ renderRoadLayer();
 }
 
 // ======================================
@@ -1194,16 +1256,13 @@ function drawRoads(elements){
 // ======================================
 
 map.on("click",event=>{
-
  setLocation(
   event.latlng.lat,
   event.latlng.lng,
   30,
   false
  );
-
  setStatus("Manual location selected");
-
  loadRoads(
   event.latlng.lat,
   event.latlng.lng
@@ -1211,7 +1270,7 @@ map.on("click",event=>{
 });
 
 // ======================================
-// IMPROVED RISK CALCULATION
+// OVERALL RISK CALCULATION (side panel)
 // ======================================
 
 function calculateRisk(){
@@ -1220,50 +1279,23 @@ function calculateRisk(){
  const weather = document.getElementById("weather").value;
  const traffic = document.getElementById("traffic").value;
  const lighting = document.getElementById("lighting").value;
-
  const speed = speedValue;
 
  if(!traffic){
-
-  document.getElementById("risk").textContent =
-   "Select Traffic Condition";
-
-  document.getElementById("risk").style.color =
-   "#ffffff";
-
+  document.getElementById("risk").textContent = "Select Traffic Condition";
+  document.getElementById("risk").style.color = "#ffffff";
   document.getElementById("why").textContent =
    "Please select Low, Medium or Heavy Traffic before analysing.";
-
   return;
  }
 
  let risk = 12;
-
  const reasons = [];
 
- const roadFactors = {
-  motorway:16,
-  trunk:14,
-  primary:12,
-  secondary:10,
-  tertiary:8,
-  residential:6,
-  living_street:4
- };
+ risk += ROAD_FACTORS[road] || 6;
+ reasons.push("Road: " + road.replaceAll("_"," "));
 
- risk += roadFactors[road] || 6;
-
- reasons.push(
-  "Road: "+road.replaceAll("_"," ")
- );
-
- const trafficFactors = {
-  low:0,
-  medium:20,
-  high:45
- };
-
- risk += trafficFactors[traffic];
+ risk += TRAFFIC_FACTORS[traffic];
 
  if(traffic === "high"){
   reasons.push("Heavy traffic: +45 points");
@@ -1273,69 +1305,32 @@ function calculateRisk(){
   reasons.push("Low traffic selected");
  }
 
- const weatherFactors = {
-  clear:0,
-  rain:12,
-  fog:18,
-  storm:22
- };
-
- risk += weatherFactors[weather];
-
+ risk += WEATHER_FACTORS[weather];
  if(weather !== "clear"){
-  reasons.push("Weather: "+weather);
+  reasons.push("Weather: " + weather);
  }
 
- const lightingFactors = {
-  day:0,
-  street:5,
-  dark:15
- };
-
- risk += lightingFactors[lighting];
-
+ risk += LIGHTING_FACTORS[lighting];
  if(lighting !== "day"){
-  reasons.push("Lighting: "+lighting);
+  reasons.push("Lighting: " + lighting);
  }
 
- const speedLimits = {
-  motorway:100,
-  trunk:80,
-  primary:60,
-  secondary:50,
-  tertiary:50,
-  residential:30,
-  living_street:20
- };
-
- const referenceLimit = speedLimits[road] || 40;
+ const referenceLimit = SPEED_LIMITS[road] || 40;
 
  if(speed > referenceLimit){
-
-  const extra = Math.min(
-   20,
-   (speed-referenceLimit)*0.5
-  );
-
+  const extra = Math.min(20, (speed-referenceLimit)*0.5);
   risk += extra;
-
-  reasons.push(
-   "Speed above reference value"
-  );
+  reasons.push("Speed above reference value");
  }
 
  reasons.push(
-  "Speed: "+Math.round(speed)+" km/h"+
+  "Speed: " + Math.round(speed) + " km/h" +
   (liveSpeedKmh !== null && !speedOverride ? " (live GPS)" : "")
  );
 
- risk = Math.max(
-  0,
-  Math.min(100,Math.round(risk))
- );
+ risk = Math.max(0, Math.min(100, Math.round(risk)));
 
  let level;
-
  if(risk < 30){
   level = "LOW RISK";
  }else if(risk < 60){
@@ -1348,17 +1343,13 @@ function calculateRisk(){
 
  document.getElementById("score").textContent = risk;
  document.getElementById("score").style.color = "#ffffff";
-
  document.getElementById("risk").textContent = level;
  document.getElementById("risk").style.color = "#ffffff";
-
- document.getElementById("why").textContent =
-  reasons.join(" • ");
-
+ document.getElementById("why").textContent = reasons.join(" • ");
 }
 
 document.getElementById("analyseBtn")
- .addEventListener("click",calculateRisk);
+ .addEventListener("click", calculateRisk);
 
 // ======================================
 // CLEAR MAP
@@ -1368,10 +1359,8 @@ document.getElementById("clearBtn")
  .addEventListener("click",()=>{
 
   if(liveWatchId !== null){
-
    navigator.geolocation.clearWatch(liveWatchId);
    liveWatchId = null;
-
   }
 
   if(roadRequestController){
@@ -1388,6 +1377,7 @@ document.getElementById("clearBtn")
   currentMarker = null;
   locationCircle = null;
   roadLayer = null;
+  lastRoadElements = [];
   currentLocation = null;
 
   lastRoadLoadAt = 0;
@@ -1401,12 +1391,8 @@ document.getElementById("clearBtn")
 
   document.getElementById("score").textContent = "--";
   document.getElementById("score").style.color = "#ffffff";
-
-  document.getElementById("risk").textContent =
-   "Awaiting Analysis";
-
+  document.getElementById("risk").textContent = "Awaiting Analysis";
   document.getElementById("risk").style.color = "#ffffff";
-
   document.getElementById("why").textContent =
    "Select your road conditions and analyse the risk.";
 
@@ -1415,7 +1401,6 @@ document.getElementById("clearBtn")
   setSpeedValue(40, {silent:true});
 
   setStatus("Map cleared");
-
  });
 
 // ======================================
